@@ -358,14 +358,6 @@ def register(app: FastAPI,engine,audit):
             conn.execute(text("INSERT INTO candidate_scores ("+",".join(values)+") VALUES ("+",".join(":"+k for k in values)+")"),values)
             audit(conn,request,"evaluate","products",pid);return values|{"blocked_reasons":reasons,"rationale":body.rationale}
 
-    @app.post(P+"/products/{pid}/ideas")
-    @app.post(P+"/products/{pid}/drafts")
-    def gate(pid: str,request: Request):
-        with engine.begin() as conn:
-            reasons=blocks(conn,pid);audit(conn,request,"generation_denied","products",pid,result="blocked" if reasons else "not_implemented")
-        if reasons: error(422,"GENERATION_BLOCKED","根拠または商品状態の確認が必要です。")
-        error(501,"PHASE_3_PENDING","生成機能はPhase 3で実装します。")
-
     @app.post(P+"/imports/preview",status_code=201)
     def preview(request: Request,file: Annotated[UploadFile, File()],kind: Annotated[str, Form()],encoding: Annotated[str, Form()]="utf-8"):
         if kind!="products" or encoding not in ("utf-8","utf-8-sig","cp932"):

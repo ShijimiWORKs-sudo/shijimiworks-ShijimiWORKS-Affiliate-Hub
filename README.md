@@ -4,7 +4,7 @@
 
 ## 開発状況
 
-**Phase 2 商品リサーチ・商品管理実装（2026-12-20）**。Phase 1を引継ぎ、015〜029の全15ケースを実行し、Phase 2実装範囲はすべて合格、Windows/Linux CIも成功。026の既存承認失効はPhase 3で検証予定。外部API・AI生成・SNS投稿・課金・公開は未実装。
+**Phase 3 コンテンツ生成・版管理・人間レビュー（2026-12-20）**。ローカルのmock/templateによる下書き、プロンプト版管理、承認・失効、非公開出力適格性検査を実装。外部AI・課金・SNS投稿・公開配布は無効。
 
 ## ドキュメント
 
@@ -15,6 +15,7 @@
 - [テスト計画書 v1.0](docs/TEST_PLAN.md)：MVP必須79件・後続6件、要件対応表、合格基準
 
 - [ローカル運用手順](docs/OPERATIONS.md)
+- [Phase 3 テスト結果](docs/PHASE_03_TEST_RESULTS.md)
 - [Phase 2 テスト結果](docs/PHASE_02_TEST_RESULTS.md)
 - [Phase 1 テスト結果](docs/PHASE_01_TEST_RESULTS.md)
 - [変更履歴](docs/CHANGELOG.md)
@@ -32,7 +33,8 @@
 1. ✅ 要件定義・開発指示書の初版承認
 2. ✅ Phase 0：技術構成・詳細設計・テスト計画を文書化
 3. ✅ Phase 1：基盤構築、Windows CI 14/14合格、Linux CI 13/13適用ケース合格
-4. Phase 2：商品管理・CSV・根拠・評価実装、Phase 2範囲15ケース合格、Windows/Linux CI成功（026の承認失効は未検証）
-5. オーナーのPCでの確認・レビュー後、Phase 3へ
+4. Phase 2：商品管理・CSV・根拠・評価実装、Phase 2範囲15ケース合格、Windows/Linux CI成功（026の残項目はPhase 3で検証）
+5. Phase 3：コンテンツ生成・版管理・人間レビュー・承認失効、030〜044と026残項目の検証
+6. オーナーのPCでの確認・レビュー後、Phase 4へ
 
 Windowsの起動手順は [OPERATIONS.md](docs/OPERATIONS.md) を参照。外部サービスの実接続を行わないでください。

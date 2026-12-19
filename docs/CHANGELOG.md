@@ -15,3 +15,10 @@
 - 0002_products migration、0001バックアップ互換、Phase 2管理UI、15ケース・回帰・追加旧DB復元テスト。
 - 外部API/生成/課金/公開なし。生成・承認本体はPhase 3。
 - CI run 50538289846: Windows 30 passed、Ubuntu 29 passed / Windows専用1 skipped、Vitest両OS4 passed、lint・型検査・build合格。026の承認失効はPhase 3で追加検証。
+
+## 0.3.0 — Phase 3 content (work branch)
+- オフラインmock/templateによる企画・下書き、プロンプトの不変版、商品・根拠・リンク紐付け。
+- コンテンツの不変revisionと競合制御、機械検査（出典、体験、誇大、広告表示、権利期限、近似重複）。
+- 10項目人間レビュー、差戻し、承認・取消、依存更新の原子的失効、最新policy/hash検査、非公開出力適格性。
+- 0003_content migration、旧DBのバックアップ互換、編集・差分・レビューUI、030〜044と026追加テスト。
+- 実AI/API、配布用renderer、SNSコピー、実掲載、課金は後続承認。

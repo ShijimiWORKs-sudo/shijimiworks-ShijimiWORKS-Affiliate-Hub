@@ -9,8 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-SCHEMA = "0002_products"
-SUPPORTED_SCHEMAS = {"0001_foundation", SCHEMA}
+SCHEMA = "0003_content"
+SUPPORTED_SCHEMAS = {"0001_foundation", "0002_products", SCHEMA}
 
 
 def checksum(path: Path) -> str:

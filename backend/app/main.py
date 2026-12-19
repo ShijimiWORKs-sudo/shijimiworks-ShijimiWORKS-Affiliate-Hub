@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from .backup import backup
 from .config import Config
+from .content import register as register_content
 from .db import engine_for, migrate
 from .products import register as register_products
 from .security import Security
@@ -127,7 +128,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
         yield
         engine.dispose()
 
-    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.1.0", lifespan=lifespan,
+    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.3.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -391,6 +392,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
             return {"items": [dict(x) for x in rows], "total": total, "page": page, "page_size": page_size}
 
     register_products(app, engine, audit)
+    register_content(app, engine, audit)
 
     if (cfg.frontend / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=cfg.frontend / "assets"), name="assets")
