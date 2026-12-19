@@ -4,6 +4,7 @@ import os
 import shutil
 import sqlite3
 import tempfile
+import time
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
@@ -30,7 +31,17 @@ def inspect_db(path: Path):
         return row[0]
 
 
+def reject_redirect(path: Path):
+    # Do not follow a symlink or Windows directory junction, including ancestors.
+    absolute=path.absolute()
+    for item in (absolute,*absolute.parents):
+        if item.is_symlink() or item.is_junction():
+            raise ValueError("Backup path must not be redirected")
+
+
 def backup(db: Path, root: Path) -> Path:
+    reject_redirect(db)
+    reject_redirect(root)
     if not db.is_file():
         raise ValueError("Missing database")
     root.mkdir(parents=True, exist_ok=True)
@@ -39,7 +50,11 @@ def backup(db: Path, root: Path) -> Path:
     try:
         copy = stage / "app.db"
         with closing(sqlite3.connect(db)) as source, closing(sqlite3.connect(copy)) as target:
-            source.backup(target)
+            deadline=time.monotonic()+30
+            def progress(status, remaining, total):
+                if time.monotonic()>deadline:
+                    raise TimeoutError("Backup timeout")
+            source.backup(target,pages=128,progress=progress,sleep=.1)
             target.commit()
         schema = inspect_db(copy)
         manifest = {"schema": schema, "utc": datetime.now(UTC).isoformat(),
@@ -54,6 +69,10 @@ def backup(db: Path, root: Path) -> Path:
 
 def restore(source: Path, dest: Path):
     # New directory only, never mutate an active database.
+    reject_redirect(source)
+    reject_redirect(dest)
+    reject_redirect(source / "manifest.json")
+    reject_redirect(source / "app.db")
     if dest.exists():
         raise ValueError("Restore destination must not exist")
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))

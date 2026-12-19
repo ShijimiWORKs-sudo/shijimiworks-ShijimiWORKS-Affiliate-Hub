@@ -4,7 +4,7 @@
 
 ## 開発状況
 
-**Phase 5 成果分析・改善支援（2026-12-20）**。手動・CSV成果管理、欠測/通貨別集計、費用・作業時間、週次スナップショット・改善判断を実装。059〜070全12件合格、Windows/Ubuntu/Chromium/WebKit CI成功。外部API・課金・実投稿・実公開は無効。
+**Phase 6 リリース候補（2026-12-20）**。統合・異常系・セキュリティ・負荷・復旧の試験を追加。実機iPhone・実素材の人間レビュー等は残課題。外部API・課金・実投稿・実公開は無効。
 
 ## ドキュメント
 
@@ -14,6 +14,9 @@
 - [詳細設計書 v1.0](docs/DETAILED_DESIGN.md)：画面、DB、API、状態遷移、業務処理
 - [テスト計画書 v1.0](docs/TEST_PLAN.md)：MVP必須79件・後続6件、要件対応表、合格基準
 
+- [Phase 6 総合試験結果・リリース判定](docs/PHASE_06_TEST_RESULTS.md)
+- [インストール手順](docs/INSTALLATION.md)
+- [操作マニュアル](docs/USER_MANUAL.md)
 - [ローカル運用手順](docs/OPERATIONS.md)
 - [Phase 5 テスト結果](docs/PHASE_05_TEST_RESULTS.md)
 - [Phase 4 テスト結果](docs/PHASE_04_TEST_RESULTS.md)

@@ -132,7 +132,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
         yield
         engine.dispose()
 
-    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.5.0", lifespan=lifespan,
+    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.6.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")

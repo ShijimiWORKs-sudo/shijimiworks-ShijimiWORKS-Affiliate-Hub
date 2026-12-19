@@ -1,4 +1,4 @@
-# ローカル運用手順（Phase 1）
+# ローカル運用手順（Phase 6 RC）
 
 ## 前提
 - Windows 11 x64、Git、PowerShell、uv、Node.js 24.24.0（npm 11.21.3検証環境）
@@ -8,13 +8,13 @@
 
 ## 初回（PowerShell）
 ```powershell
-git clone -b work/mvp-phase-01-foundation https://github.com/ShijimiWORKs-sudo/shijimiworks-ShijimiWORKS-Affiliate-Hub.git
+git clone -b work/mvp-phase-06-release https://github.com/ShijimiWORKs-sudo/shijimiworks-ShijimiWORKS-Affiliate-Hub.git
 cd shijimiworks-ShijimiWORKS-Affiliate-Hub
 .\scripts\setup.ps1
 .\scripts\start.ps1
 ```
 実行ポリシーでブロックされた場合はスクリプトを確認のうえ、組織やPCのルールに従う。起動ターミナルの1回限りコード（5分以内）を http://127.0.0.1:8000 に入力。コードを共有・保存しない。期限切れやログアウト後の再ログインはサーバー再起動で新コード取得。ログインコードの表示をログファイルにリダイレクトしない。
-ASP・媒体・カテゴリを登録可能だが審査済み/掲載許可状態の有効化はできない。予算0円。公開機能は未実装。
+ASP・媒体・カテゴリを登録可能だが審査済み/掲載許可状態の有効化はできない。予算0円。非公開プレビューのみ可能。実公開機能はロック中。
 
 ## 停止
 別のPowerShellで同じリポジトリを開き `.\scripts\stop.ps1`。起動ターミナルのCtrl+Cも利用可。停止ファイルによる要求のみで他のプロセスをkillしない。異常終了でserver.jsonが残った場合、実行プロセスが停止していることをOSで確認してから当該ファイルを削除する。安易に削除しない。
@@ -22,7 +22,7 @@ ASP・媒体・カテゴリを登録可能だが審査済み/掲載許可状態�
 ## DB・バックアップ
 既定local-data/app.db。環境変数DATA_DIRを別のローカルディレクトリに指定可（先に明示設定、.envより優先）。クラウド同期フォルダやネットワークドライブ不可。
 管理UI「バックアップ作成」、または `.\scripts\backup.ps1` を実行。local-data/backups/backup-ID/ に整合済みDBとSHA-256 manifestが出力される。
-現段階は手動保管で、日1回およびmigration前に作成する。自動保持期限・定時実行は未実装。RPO/RTOの正式実測はPhase 6。
+現段階は手動保管で、日1回およびmigration前に作成する。自動保持期限・定時実行は未実装。Phase 6では隔離した小規模DBの復元を測定。本番の容量・手動頻度に依存する。
 復元は停止後に新規ディレクトリへ行い、既存DBを上書きしない。
 ```powershell
 .\scripts\stop.ps1

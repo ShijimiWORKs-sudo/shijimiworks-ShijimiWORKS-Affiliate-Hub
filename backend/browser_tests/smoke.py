@@ -2,6 +2,9 @@
 Only synthetic fixtures, local servers and a temporary directory.
 """
 import os
+import platform
+import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -95,6 +98,7 @@ def ui_044(browser,client,d,p):
     preview=popup.value
     expect(preview.get_by_text("プレビュー・非公開・配布禁止")).to_be_visible()
     assert not errors,errors
+    evidence(page,"044-review")
     context.close()
     print("044 PASS: Chromium actual edit/diff/submit/return/approval/withdraw + preview",flush=True)
 
@@ -129,8 +133,82 @@ def ui_065(browser,client):
     page.get_by_role("button",name="成果・改善").click()
     expect(page.get_by_role("heading",name="成果データ手動入力")).to_be_visible()
     expect(page.get_by_role("heading",name="週次レポート・改善案")).to_be_visible()
+    evidence(page,"065-analytics")
     context.close()
     print("065 PASS: Chromium empty, period, metrics/CTR/conversion/net, source, error and analytics workspace",flush=True)
+
+
+def evidence(page,name):
+    path=os.getenv("SAH_TEST_EVIDENCE")
+    if path:
+        root=Path(path);root.mkdir(parents=True,exist_ok=True)
+        page.screenshot(path=root/(name+".png"))
+
+
+def ui_073_075(browser,client,db):
+    categories=[]
+    for slug in ("load-a","load-b"):
+        r=client.post("/categories",json={"slug":slug,"name":slug})
+        r.raise_for_status();categories.append(r.json()["id"])
+    stamp=datetime.now(UTC).isoformat()
+    with sqlite3.connect(db) as conn:
+        conn.executemany(
+            "INSERT INTO products(id,title,normalized_title,category_id,description,status,created_at,updated_at) "
+            "VALUES (?,?,?,?,?,'active',?,?)",
+            [(f"load-{i:04}",f"load-{i:04}",f"load-{i:04}",categories[i%2],"synthetic",stamp,stamp) for i in range(1000)])
+        conn.commit()
+    attack="<img src=x onerror=alert(1)>"
+    client.post("/products",json={"title":attack,"category_id":categories[0]}).raise_for_status()
+    context=browser.new_context(viewport={"width":1280,"height":900})
+    context.add_cookies([{"name":"sah_session","value":client.cookies.get("sah_session"),"url":BASE,
+                         "httpOnly":True,"sameSite":"Strict"}])
+    page=context.new_page();dialogs=[]
+    def dialog(d):
+        dialogs.append(d.message);d.dismiss()
+    page.on("dialog",dialog)
+    # No external network in browser, even for a malicious fixture.
+    external=[]
+    def route(r):
+        if r.request.url.startswith(BASE+"/"):
+            r.continue_()
+        else:
+            external.append(r.request.url);r.abort()
+    page.route("**/*",route)
+    page.goto(BASE)
+    page.get_by_role("button",name="商品リサーチ").click()
+    listing=page.locator("section").filter(has=page.get_by_role("heading",name="商品候補一覧"))
+    search=listing.get_by_label("商品名")
+    expect(listing.get_by_text("1002件",exact=True)).to_be_visible()
+    search.fill(attack)
+    expect(listing.get_by_role("cell",name=attack,exact=True)).to_be_visible()
+    assert listing.locator("img").count()==0 and not dialogs and not external
+    print("075 DOM XSS fixture rendered as text; no external requests",flush=True)
+    search.fill("load-")
+    expect(listing.get_by_text("1000件",exact=True)).to_be_visible()
+    def measure(label,action,check):
+        samples=[]
+        for j in range(11):
+            start=time.perf_counter()
+            with page.expect_response(lambda r: "/api/v1/products?" in r.url and r.status==200):
+                action(j)
+            check(j)
+            elapsed=time.perf_counter()-start
+            if j: samples.append(elapsed)
+        # Nearest-rank p95 for n=10 = maximum.
+        p95=max(samples)
+        print(f"073 {label} n=10 p95={p95:.3f}s samples={samples}",flush=True)
+        assert p95<=2.0,(label,p95)
+    measure("page",lambda j:listing.get_by_role("button",name="次へ" if j%2==0 else "前へ").click(),
+            lambda j:expect(listing.get_by_role("cell",name="load-0979" if j%2==0 else "load-0999",exact=True)).to_be_visible())
+    measure("search",lambda j:search.fill("load-0000" if j%2==0 else "load-0001"),
+            lambda j:expect(listing.get_by_role("cell",name="load-0000" if j%2==0 else "load-0001",exact=True)).to_be_visible())
+    search.fill("load-");expect(listing.get_by_text("1000件",exact=True)).to_be_visible()
+    measure("filter",lambda j:listing.get_by_label("カテゴリ").select_option(categories[j%2]),
+            lambda j:expect(listing.get_by_role("cell",name="load-0998" if j%2==0 else "load-0999",exact=True)).to_be_visible())
+    expect(listing.get_by_text("500件",exact=True)).to_be_visible()
+    print(f"073 environment {platform.platform()} browser={browser.version} DB={db.stat().st_size} bytes",flush=True)
+    evidence(page,"073-load")
+    context.close()
 
 
 def static_browser(browser,base,webkit=False,device=None):
@@ -156,6 +234,7 @@ def static_browser(browser,base,webkit=False,device=None):
         assert page.locator("script").count()==0 and page.locator("form").count()==0
         assert page.request.get(base+"/api/v1/health").status==404
         assert page.get_by_role("link",name="商品情報（広告）").get_attribute("rel")=="sponsored noopener noreferrer"
+        evidence(page,("053-webkit" if webkit else f"052-{width}"))
         context.close()
         print(f"{'053 WebKit iPhone emulation (not physical device)' if webkit else '052/054 Chromium'} PASS width {width}",flush=True)
 
@@ -181,15 +260,19 @@ def main():
                "article_type":"affiliate","slug":"fixture","category_slug":"it","category_name":"架空カテゴリ",
                "sources":["https://example.org/source"],"links":[{"url":"https://www.amazon.co.jp/dp/FIXTURE","provider_code":"amazon"}]}
             static=path/"static";static.mkdir();write_files(static,render(site,[a]),{"kind":"site"})
+            if os.getenv("SAH_TEST_EVIDENCE"):
+                shutil.copytree(static,Path(os.environ["SAH_TEST_EVIDENCE"])/"iphone-static-fixture",dirs_exist_ok=True)
             with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(static))) as web:
                 thread=Thread(target=web.serve_forever,daemon=True);thread.start()
                 try:
                     address=f"http://127.0.0.1:{web.server_port}"
                     with sync_playwright() as pw:
-                        browser=pw.chromium.launch()
-                        ui_044(browser,client,d,p);ui_065(browser,client);static_browser(browser,address);browser.close()
-                        browser=pw.webkit.launch()
-                        static_browser(browser,address,True,pw.devices["iPhone 13"]);browser.close()
+                        browser=pw.chromium.launch(channel="msedge" if "--edge" in sys.argv else None)
+                        ui_044(browser,client,d,p);ui_065(browser,client);static_browser(browser,address)
+                        ui_073_075(browser,client,path/"db"/"app.db");browser.close()
+                        if "--edge" not in sys.argv:
+                            browser=pw.webkit.launch()
+                            static_browser(browser,address,True,pw.devices["iPhone 13"]);browser.close()
                 finally:
                     web.shutdown();thread.join()
             client.close()

@@ -1,4 +1,4 @@
-name: Phase 5 analytics, publications and foundation
+name: Phase 6 release qualification
 on:
   push:
     branches: ['work/**']
@@ -42,7 +42,12 @@ jobs:
           $backup = Get-ChildItem (Join-Path $env:DATA_DIR 'backups') -Directory | Select-Object -First 1
           & ./scripts/restore.ps1 -Source $backup.FullName -Destination (Join-Path $env:RUNNER_TEMP 'restore fixture')
   browser:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      SAH_TEST_EVIDENCE: ${{ github.workspace }}/test-evidence
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -56,7 +61,43 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
-      - run: uv run --locked --with playwright==1.62.0 python -m playwright install --with-deps chromium webkit
+      - if: runner.os == 'Linux'
+        run: uv run --locked --with playwright==1.62.0 python -m playwright install --with-deps chromium webkit
         working-directory: backend
-      - run: uv run --locked --with playwright==1.62.0 python -m browser_tests.smoke
+      - if: runner.os == 'Linux'
+        run: uv run --locked --with playwright==1.62.0 python -m browser_tests.smoke
         working-directory: backend
+      - if: runner.os == 'Windows'
+        run: uv run --locked --with playwright==1.62.0 python -m playwright install msedge
+        working-directory: backend
+      - if: runner.os == 'Windows'
+        run: uv run --locked --with playwright==1.62.0 python -m browser_tests.smoke --edge
+        working-directory: backend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: synthetic-browser-evidence-${{ matrix.os }}
+          path: test-evidence/
+          if-no-files-found: warn
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+      - run: uv python install 3.14.11
+      - run: uv sync --locked
+        working-directory: backend
+      - run: uv run --locked python -m app.schema_contract --check
+        working-directory: backend
+      - run: uv run --locked --with pytest-cov pytest --cov=app --cov-report=term-missing
+        working-directory: backend
+      - run: uv export --locked --format requirements-txt --no-hashes --no-emit-project -o /tmp/audit-requirements.txt
+        working-directory: backend
+      - run: uvx pip-audit --strict --no-deps --disable-pip -r /tmp/audit-requirements.txt
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npm audit --audit-level=high
+        working-directory: frontend
