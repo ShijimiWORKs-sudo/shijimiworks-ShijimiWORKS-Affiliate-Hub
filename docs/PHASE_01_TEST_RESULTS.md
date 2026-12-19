@@ -1,8 +1,8 @@
-# Phase 1 基盤テスト結果（初回ローカル検証）
+# Phase 1 基盤テスト結果（最終CI合格）
 
 日付: 2026-12-20 JST（ユーザー基準） / ブランチ: work/mvp-phase-01-foundation
 
-環境: Linux x86_64、CPython 3.14.11、uv 0.13.15、Node v24.24.0、npm 11.21.3、FastAPI 0.141.1、SQLAlchemy 2.0.59、Alembic 1.20.1、React 19.3.1、Vite 8.4.4。依存はuv.lock、package-lock.jsonに固定。Windows実機はこの実行環境に存在しない。
+環境: Linux x86_64、CPython 3.14.11、uv 0.13.15、Node v24.24.0、npm 11.21.3、FastAPI 0.141.1、SQLAlchemy 2.0.59、Alembic 1.20.1、React 19.3.1、Vite 8.4.4。依存はuv.lock、package-lock.jsonに固定。Windows実機はこの実行環境に存在しない。Windows CIにて別途検証済み（後段参照）。
 
 | ケース | 結果 | 確認内容・残作業 |
 |---|---|---|
@@ -31,10 +31,29 @@
 - TestClientのhttpx利用にStarlette非推奨警告1件が残る。現在は正常動作。将来の更新時に互換性再検証（警告を握りつぶしていない）。
 
 ## 未実施・制約
-Windows CIワークフローを作成したが、結果を取得するまでは合格としない。端末固有のPowerShell、ツール欠落、Windows実機操作、ブラウザ目視、依存脆弱性監査、正式カバレッジ評価は後続確認。P0のPhase 1は基盤のみ。外部API/SNS/課金/公開試験は未実装・未実施。定時バックアップ/世代管理も後続。実際のASP・媒体審査有効化は未実施。
+ユーザーPCでの実機操作、ブラウザ目視、依存脆弱性監査、正式カバレッジ評価は後続確認。Windows CIでPowerShell・ツール欠落・起動停止を検証済み。P0のPhase 1は基盤のみ。外部API/SNS/課金/公開試験は未実装・未実施。定時バックアップ/世代管理も後続。実際のASP・媒体審査有効化は未実施。
 
 ## CI初回 (run 50534083611)
 - Ubuntu: 全ジョブ合格。
 - Windows: 13 passed / 1 failed（003 起動停止再起動）。001 Windows setupは合格。
 - 003でプロセス終了コード1を確認。Windows標準出力の文字コードを候補原因として起動コード表示をASCII化、PowerShell子プロセスをUTF-8化。失敗時に秘密を含まない診断語と反復番号を表示するよう変更。原因は再CIで検証する。
-- 004にWindowsのツールが見つからない場合の検証を追加。Linux再テスト13合格・1 skip、Ruff/mypy合格。Windows再CI結果待ち。
+- 004にWindowsのツールが見つからない場合の検証を追加。Linux再テスト13合格・1 skip、Ruff/mypy合格。Windows再CIで合格（以下）。
+
+## 最終CI (run 50534305510)
+対象コードコミット: 6a920df0907a82964bf2658c2f01466f0f06c35c
+- [CI実行ログ](https://github.com/ShijimiWORKs-sudo/shijimiworks-ShijimiWORKS-Affiliate-Hub/actions/runs/50534305510)
+- Windows job 155927586902: 14 passed, 1 warning in 29.74s。Ruff/mypy合格、Vite build、Vitest 3 passed、setup・backup・restore Windows追加ステップ成功。
+- Ubuntu job 155927587237: 13 passed, 1 skipped, 1 warning in 8.54s。Ruff/mypy合格、Vite build、Vitest 3 passed。skipはWindows専用001。
+- 両ジョブ conclusion=success。003の修正後再試験は合格。文字コード処理修正との因果はログから断定しないが再現していた失敗は解消。004のツール欠落ケースも含め全14ケースCI合格。
+- ユーザー所有Windows PCでの動作確認は未実施。後続の実運用・外部API・セキュリティ全体の受入は未実施。残る警告はTestClientのhttpx非推奨1件。
+
+| 最終判定 | 件数 |
+|---|---:|
+| Phase 1 計画 | 14 |
+| Windows CI合格 | 14 |
+| Windows CI失敗・skip | 0 |
+| Linux CI合格 | 13 |
+| Linux CI Windows専用skip | 1 |
+| フロント追加テスト | 3/3（両OS） |
+
+初回ローカル判定表は履歴として保持。最終判定は上記CI結果を正とする。
