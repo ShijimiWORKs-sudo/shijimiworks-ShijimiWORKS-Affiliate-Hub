@@ -30,7 +30,20 @@ Phase 1の最終コミット 531383046f25ee7426405cef0c1c92020a52a20e から分�
 - 全pytest: 29 passed, 1 skipped, 1 warning (14.25s)。
 - Ruff合格、mypy 10 source files 合格。TypeScript/Vite build合格。
 - Vitest: 4 passed（既存3＋multipart/CSRF追加1）。
-- Windows/Linux GitHub Actionsで別途再確認。
+## GitHub Actions 最終検証
+対象実装コミット: `1b99cf39737ae2d774936ab8642bc3eb37e67cdd`
+[CI run 50538289846](https://github.com/ShijimiWORKs-sudo/shijimiworks-ShijimiWORKS-Affiliate-Hub/actions/runs/50538289846)
+
+| 項目 | Windows | Ubuntu |
+|---|---|---|
+| pytest（Phase 1 + Phase 2 + 追加移行） | 30 passed, 1 warning | 29 passed, 1 skipped (001), 1 warning |
+| Phase 2自動テスト | 15 passed | 15 passed |
+| Ruff / mypy | PASS / PASS | PASS / PASS |
+| TypeScript/Vite build | PASS | PASS |
+| Vitest | 4 passed | 4 passed |
+| 日本語・空白パスのsetup/backup/restore | PASS | 対象外 |
+
+CIの両ジョブは success。テスト計画の期待結果全体としては14件の確認、026はPhase 2部分の確認にとどまり既存承認の失効は保留（Phase 3で検証）。自動テストの15件合格は未実装の承認処理を含まない。
 
 ## 修正と再試験
 初回Ruff: multipart Fileのデフォルト引数、import整形、テストの未使用変数等を修正。mypy: 検索バインドパラメータの型を明示して修正。初回15件合格後の見直しで、IP/ローカルホスト、CSV行位置、プレビュー失効、未来確認日時、HTTPサイズ制限、バックアップ旧schema対応、multipartフロント送信を追加・調整。最終回帰すべて適用ケース合格。

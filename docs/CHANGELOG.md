@@ -14,3 +14,4 @@
 - CSVのUTF-8/BOM/CP932、プレビュー、24h期限、5MiB/5000行、全件確定/rollback、重複排除。
 - 0002_products migration、0001バックアップ互換、Phase 2管理UI、15ケース・回帰・追加旧DB復元テスト。
 - 外部API/生成/課金/公開なし。生成・承認本体はPhase 3。
+- CI run 50538289846: Windows 30 passed、Ubuntu 29 passed / Windows専用1 skipped、Vitest両OS4 passed、lint・型検査・build合格。026の承認失効はPhase 3で追加検証。
