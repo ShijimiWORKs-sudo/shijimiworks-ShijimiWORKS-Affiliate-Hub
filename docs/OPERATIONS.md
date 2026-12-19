@@ -1,0 +1,47 @@
+# ローカル運用手順（Phase 1）
+
+## 前提
+- Windows 11 x64、Git、PowerShell、uv、Node.js 24.24.0（npm 11.21.3検証環境）
+- Python 3.14.11 は setup.ps1 が uv で準備。uv 0.13.15で検証。
+- 外部ASP、AI API、投稿、課金、配信は無効。管理画面は127.0.0.1限定。
+- GitHubの作業ブランチは試験版。mainへの統合はレビュー後。
+
+## 初回（PowerShell）
+```powershell
+git clone -b work/mvp-phase-01-foundation https://github.com/ShijimiWORKs-sudo/shijimiworks-ShijimiWORKS-Affiliate-Hub.git
+cd shijimiworks-ShijimiWORKS-Affiliate-Hub
+.\scripts\setup.ps1
+.\scripts\start.ps1
+```
+実行ポリシーでブロックされた場合はスクリプトを確認のうえ、組織やPCのルールに従う。起動ターミナルの1回限りコード（5分以内）を http://127.0.0.1:8000 に入力。コードを共有・保存しない。期限切れやログアウト後の再ログインはサーバー再起動で新コード取得。ログインコードの表示をログファイルにリダイレクトしない。
+ASP・媒体・カテゴリを登録可能だが審査済み/掲載許可状態の有効化はできない。予算0円。公開機能は未実装。
+
+## 停止
+別のPowerShellで同じリポジトリを開き `.\scripts\stop.ps1`。起動ターミナルのCtrl+Cも利用可。停止ファイルによる要求のみで他のプロセスをkillしない。異常終了でserver.jsonが残った場合、実行プロセスが停止していることをOSで確認してから当該ファイルを削除する。安易に削除しない。
+
+## DB・バックアップ
+既定local-data/app.db。環境変数DATA_DIRを別のローカルディレクトリに指定可（先に明示設定、.envより優先）。クラウド同期フォルダやネットワークドライブ不可。
+管理UI「バックアップ作成」、または `.\scripts\backup.ps1` を実行。local-data/backups/backup-ID/ に整合済みDBとSHA-256 manifestが出力される。
+現段階は手動保管で、日1回およびmigration前に作成する。自動保持期限・定時実行は未実装。RPO/RTOの正式実測はPhase 6。
+復元は停止後に新規ディレクトリへ行い、既存DBを上書きしない。
+```powershell
+.\scripts\stop.ps1
+.\scripts\restore.ps1 -Source '.\local-data\backups\backup-実際のID' -Destination '.\restored-data'
+$env:DATA_DIR = (Resolve-Path '.\restored-data').Path
+.\scripts\start.ps1
+```
+元のデータディレクトリは保全し、確認後に切り替える。バックアップはDB・監査履歴を含むため公開・共有・Git登録禁止。
+
+## テストコマンド
+```powershell
+cd backend
+uv sync --locked
+uv run --locked ruff check .
+uv run --locked mypy app
+uv run --locked pytest -q
+cd ../frontend
+npm.cmd ci
+npm.cmd run build
+npm.cmd run test
+```
+試験環境には実秘密を設定しない。Windows専用ケースはWindowsのみ実行。環境変数DATA_DIR、APP_ENV、PORTに異なる運用値を残さず試験する。CIはLinux・Windowsマトリクス。起動時ログはコンソール限定、監査履歴はDBに記録。外部サービスは呼び出さない。

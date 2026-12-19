@@ -1,0 +1,43 @@
+name: Phase 1 foundation
+on:
+  push:
+    branches: ['work/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.node-version
+      - run: uv python install 3.14.11
+      - run: uv sync --locked
+        working-directory: backend
+      - run: uv run --locked ruff check .
+        working-directory: backend
+      - run: uv run --locked mypy app
+        working-directory: backend
+      - run: uv run --locked pytest -q
+        working-directory: backend
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: npm run test
+        working-directory: frontend
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $env:DATA_DIR = Join-Path $env:RUNNER_TEMP '日本語 空白'
+          & ./scripts/setup.ps1
+          if (-not (Test-Path (Join-Path $env:DATA_DIR 'app.db'))) { throw 'DB missing' }
+          & ./scripts/backup.ps1
+          $backup = Get-ChildItem (Join-Path $env:DATA_DIR 'backups') -Directory | Select-Object -First 1
+          & ./scripts/restore.ps1 -Source $backup.FullName -Destination (Join-Path $env:RUNNER_TEMP 'restore fixture')
