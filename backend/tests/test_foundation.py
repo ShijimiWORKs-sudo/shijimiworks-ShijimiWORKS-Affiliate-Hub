@@ -84,12 +84,12 @@ def test_003_start_stop_restart(cfg):
         port = sock.getsockname()[1]
     env = os.environ | {"DATA_DIR": str(cfg.data_dir), "PORT": str(port), "APP_ENV": "test",
                         "HOST": "127.0.0.1"}
-    for _ in range(2):
+    for iteration in range(2):
         command = (["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "scripts/start.ps1")]
                    if sys.platform == "win32" else [sys.executable, "-m", "app.server"])
         # stdout/stderr suppressed: one-time login codes must never be captured in artifacts.
         with subprocess.Popen(command, cwd=ROOT / "backend", env=env,
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
+                              stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) as process:
             try:
                 for _retry in range(100):
                     try:
@@ -98,7 +98,16 @@ def test_003_start_stop_restart(cfg):
                             break
                     except httpx.HTTPError:
                         pass
-                    assert process.poll() is None
+                    if process.poll() is not None:
+                        # Only exception class / diagnostic keywords, never raw terminal output or secrets.
+                        stderr = (process.stderr.read() if process.stderr else b"").decode(errors="replace")
+                        diagnostics = [word for word in ("UnicodeEncodeError", "OSError", "PermissionError",
+                                       "WinError 10048", "WinError 10013", "Address already in use",
+                                       "Server did not start", "failed with exit code", "FileExistsError",
+                                       "ModuleNotFoundError", "CommandNotFoundException", "ValueError")
+                                       if word in stderr]
+                        pytest.fail(f"server exited on iteration {iteration+1}, code {process.returncode}, " +
+                                    ", ".join(diagnostics))
                     time.sleep(.1)
                 else:
                     pytest.fail("server did not start")
@@ -138,6 +147,15 @@ def test_004_invalid_config_and_port(cfg, monkeypatch):
                                                   "APP_ENV": "test"}, capture_output=True, check=False, timeout=10)
         assert result.returncode != 0
         assert not cfg.db.exists()
+    if sys.platform == "win32":
+        system32 = Path(os.environ["SystemRoot"]) / "System32"
+        powershell = system32 / "WindowsPowerShell/v1.0/powershell.exe"
+        isolated = os.environ | {"PATH": str(system32), "DATA_DIR": str(cfg.data_dir)}
+        missing = subprocess.run([str(powershell), "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                                  str(ROOT / "scripts/setup.ps1")], cwd=ROOT, env=isolated,
+                                 capture_output=True, check=False, timeout=30)
+        assert missing.returncode != 0
+        assert b"Required tool not found" in missing.stderr + missing.stdout
 
 
 def test_005_access_control(client):

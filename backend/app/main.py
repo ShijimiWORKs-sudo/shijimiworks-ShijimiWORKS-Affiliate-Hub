@@ -122,7 +122,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
         sec = Security(code, clock)
         if login_code is None:
             # Interactive terminal only; startup script does not redirect stdout to files.
-            print("初回ログインコード（5分間・1回限り）: " + code, flush=True)
+            print("One-time login code (valid for 5 minutes): " + code, flush=True)
         yield
         engine.dispose()
 
