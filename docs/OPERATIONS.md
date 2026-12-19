@@ -41,6 +41,7 @@ uv run --locked mypy app
 uv run --locked pytest -q
 cd ../frontend
 npm.cmd ci
+npm.cmd run lint
 npm.cmd run build
 npm.cmd run test
 ```

@@ -210,21 +210,25 @@ Codex: テスト実装、機械実行、結果・不具合報告、再試験。�
 
 PR毎: lock確認、Ruff、mypy、pytest単体/統合、OpenAPI・TS型検査、ESLint、Vitest、npm build、Playwright代表E2E、公開成果物検査、依存監査。Linux常時実行、Windowsジョブも主要パスで実行。リリース候補では全E2E、性能、Windows/実機、バックアップ・復元、目視受入を実施。
 目標: domain/servicesの行カバレッジ80%以上、承認・公開遮断・予算制御・状態遷移の重要分岐は全ての判定経路をケース化。全体のカバレッジだけで合否を判断しない。
-以下はPhase 1で規約として実装する予定コマンドであり、現在リポジトリに実装されていない。
+Phase 6の実行コマンド（ブラウザ試験はbackend/browser_testsで実装）。
 
 ```powershell
 # backend/
 uv sync --locked
 uv run --locked ruff check .
 uv run --locked mypy app
-uv run --locked pytest --cov=app --cov-report=term-missing
+uv run --locked --with pytest-cov pytest --cov=app --cov-report=term-missing
+uv run --locked python -m app.schema_contract --check
 # frontend/
 npm.cmd ci
 npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd run test
 npm.cmd run build
-npm.cmd run test:e2e
+# backend/（frontend build後）
+uv run --locked --with playwright==1.62.0 python -m playwright install chromium webkit
+uv run --locked --with playwright==1.62.0 python -m browser_tests.smoke
+# Windows Edge: install msedge、smoke --edge
 ```
 
 依存監査はPython/JS双方、CI用artifactが秘密や実データを含まないことを検査。ランナーのネットワークは依存インストールに限定し、テスト中の外部サービス接続をテスト用HTTP transport/ネットワーク制限等で防止。自動試験に実APIキーを渡さない。
@@ -267,3 +271,5 @@ npm.cmd run test:e2e
 | 未実施 | 85 |
 
 文書の整合確認をソフトウェア試験と区別する。正式なテスト結果は実装後、コミット・実行ログ・実施環境とともに記録する。
+
+Phase 6の実施結果と未完了の品質ゲートは [PHASE_06_TEST_RESULTS.md](PHASE_06_TEST_RESULTS.md) を参照。
