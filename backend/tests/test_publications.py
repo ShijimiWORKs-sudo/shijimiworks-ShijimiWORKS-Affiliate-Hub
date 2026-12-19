@@ -69,6 +69,12 @@ def test_045_unapproved_old_link(ctx,cfg):
     assert not (cfg.data_dir/"exports").exists()
     res=c.post(P+"/exports",headers=h,json=export_body(v2).model_dump())
     assert res.status_code==422
+    p2,e2,ch2=setup(ctx,asp=True,fact="広告記事の架空仕様")
+    link=c.post(P+f"/products/{p2['id']}/links",headers=h,json={"url":"https://example.com/item","status":"unverified"}).json()
+    ar=create(ctx,p2,e2,ch2,"affiliate",disclosure="広告",link_ids=[link["id"]])["revision"]
+    v=c.post(P+f"/revisions/{ar['id']}/validate",headers=h,json={"hash":ar["content_hash"]}).json()
+    assert "LINK_INVALID" in v["issues"]
+    with pytest.raises(HTTPException,match="422"): export(cfg,ar)
 
 
 def test_046_approved_editorial(ctx,cfg):
@@ -249,3 +255,26 @@ def test_phase3_backup_upgrade(tmp_path):
         assert conn.execute(text("SELECT count(*) FROM prompt_templates")).scalar_one()==1
         assert conn.execute(text("SELECT count(*) FROM exports")).scalar_one()==0
     engine.dispose()
+
+
+def test_050_restart_interrupted_export(ctx,cfg):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    config(ctx);_,_,_,_,r=approved(ctx)
+    ready=export(cfg,r)
+    eng=engine_for(cfg.db)
+    with eng.begin() as conn:
+        pub.insert(conn,"jobs",{"id":"interrupted-job","type":"export","idempotency_key":"interrupted",
+            "state":"running","created_at":ts(),"attempts":1})
+        pub.insert(conn,"exports",{"id":"interrupted-export","job_id":"interrupted-job","kind":"site",
+            "status":"running","created_at":ts(),"request_hash":"fixture"})
+    eng.dispose()
+    with TestClient(create_app(cfg,login_code="restart-fixture"),base_url="http://127.0.0.1:8000"):
+        eng=engine_for(cfg.db)
+        with eng.connect() as conn:
+            assert conn.execute(text("SELECT status,error_code FROM exports WHERE id='interrupted-export'")).one()==("failed","INTERRUPTED")
+            assert conn.execute(text("SELECT state FROM jobs WHERE id='interrupted-job'")).scalar_one()=="interrupted"
+        eng.dispose()
+    assert (files(cfg,ready)/"index.html").exists()

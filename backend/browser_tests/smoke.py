@@ -7,7 +7,10 @@ import sys
 import tempfile
 import time
 from datetime import UTC, datetime, timedelta
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
 import httpx
 from playwright.sync_api import expect, sync_playwright
@@ -44,6 +47,7 @@ def ui_044(browser,client,d,p):
     context.add_cookies([{"name":"sah_session","value":client.cookies.get("sah_session"),"url":BASE,
                           "httpOnly":True,"sameSite":"Strict"}])
     page=context.new_page()
+    page.set_default_timeout(10000)
     errors=[]
     page.on("pageerror",lambda error: errors.append(str(error)))
     page.goto(BASE)
@@ -99,7 +103,7 @@ def static_browser(browser,base,webkit=False,device=None):
     for width in ([390] if webkit else [320,390,430,1280]):
         context=browser.new_context(**(device if webkit else {"viewport":{"width":width,"height":844}}))
         page=context.new_page()
-        page.goto((base/"index.html").as_uri())
+        page.goto(base+"/index.html")
         expect(page.get_by_role("heading",level=1)).to_have_text("記事一覧")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"),width
         if not webkit:
@@ -116,6 +120,7 @@ def static_browser(browser,base,webkit=False,device=None):
         expect(page.get_by_role("link",name="商品情報（広告）")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         assert page.locator("script").count()==0 and page.locator("form").count()==0
+        assert page.request.get(base+"/api/v1/health").status==404
         assert page.get_by_role("link",name="商品情報（広告）").get_attribute("rel")=="sponsored noopener noreferrer"
         context.close()
         print(f"{'053 WebKit iPhone emulation (not physical device)' if webkit else '052/054 Chromium'} PASS width {width}",flush=True)
@@ -142,11 +147,17 @@ def main():
                "article_type":"affiliate","slug":"fixture","category_slug":"it","category_name":"架空カテゴリ",
                "sources":["https://example.org/source"],"links":[{"url":"https://www.amazon.co.jp/dp/FIXTURE","provider_code":"amazon"}]}
             static=path/"static";static.mkdir();write_files(static,render(site,[a]),{"kind":"site"})
-            with sync_playwright() as pw:
-                browser=pw.chromium.launch()
-                ui_044(browser,client,d,p);static_browser(browser,static);browser.close()
-                browser=pw.webkit.launch()
-                static_browser(browser,static,True,pw.devices["iPhone 13"]);browser.close()
+            with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(static))) as web:
+                thread=Thread(target=web.serve_forever,daemon=True);thread.start()
+                try:
+                    address=f"http://127.0.0.1:{web.server_port}"
+                    with sync_playwright() as pw:
+                        browser=pw.chromium.launch()
+                        ui_044(browser,client,d,p);static_browser(browser,address);browser.close()
+                        browser=pw.webkit.launch()
+                        static_browser(browser,address,True,pw.devices["iPhone 13"]);browser.close()
+                finally:
+                    web.shutdown();thread.join()
             client.close()
         finally:
             server.terminate();server.wait(timeout=15)
