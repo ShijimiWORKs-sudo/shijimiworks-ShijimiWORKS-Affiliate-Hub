@@ -39,3 +39,4 @@
 - 隔離mock予約・予算境界、モック生成の有限retry・曖昧結果拒否・冪等性・失敗台帳。
 - 0005_analytics migration、旧DB復元、成果/改善画面・ダッシュボード、059〜070、065実ブラウザ試験追加。
 - 外部API・実課金・実公開・実投稿なし、設定自動変更なし。
+- CI run 50542302936: Windows 74 passed、Ubuntu 73 passed / Windows専用1 skipped、Vitest両OS8 passed、065 Chromium・既存ブラウザ回帰合格。
