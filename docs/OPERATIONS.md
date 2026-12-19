@@ -45,3 +45,11 @@ npm.cmd run build
 npm.cmd run test
 ```
 試験環境には実秘密を設定しない。Windows専用ケースはWindowsのみ実行。環境変数DATA_DIR、APP_ENV、PORTに異なる運用値を残さず試験する。CIはLinux・Windowsマトリクス。起動時ログはコンソール限定、監査履歴はDBに記録。外部サービスは呼び出さない。
+
+## Phase 2 商品リサーチ・候補管理
+Phase 2ブランチ: `work/mvp-phase-02-products`。更新前にアプリを停止、バックアップしてからsetup.ps1を再実行。schema 0001のバックアップも復元でき、次回起動で0002へ移行する。旧版へ戻す場合は更新前バックアップを別ディレクトリへ復元する。
+1. 管理メニュー「ASP・媒体・カテゴリ」でカテゴリ（必要に応じASP）を登録。
+2. 「商品リサーチ」で候補を登録・検索・編集・無効化。ASP商品IDは登録後変更不可（根拠紐付け保護）。
+3. 詳細で確認済みの事実、権利、確認日、期限、リンク、評価を入力。購入と使用を区別する。
+4. CSVヘッダー（UTF-8/BOM/CP932）：provider_code,provider_product_id,title,category_slug,source_url,description,verified_at。provider_codeとIDは両方空欄で非ASP商品。日時はタイムゾーン付きISO8601。5MiB/5000行上限。プレビューで全エラーを修正してから確定。
+5. 出典URLは既定の許可済みHTTPSホストのみ。メーカー等の出典を確認後、起動前にSOURCE_ALLOWED_HOSTSへ完全ホスト名をカンマ区切りで追加可能。リンク台帳はAmazon/楽天の指定ホストとテスト用demo/example.comのみ。リンクを開いたり取得したりしない。実掲載許可にはならない。

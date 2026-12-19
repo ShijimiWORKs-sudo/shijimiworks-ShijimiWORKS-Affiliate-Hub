@@ -4,7 +4,7 @@
 
 ## 開発状況
 
-**Phase 1 基盤実装・CI検証完了（2026-12-20）**。Windows CIで基盤14件すべて合格、Linux CIで13件合格・Windows専用1件skip、両環境でフロント3件合格。作業ブランチでレビュー待ち。外部API・SNS投稿・公開サイト・課金処理は未実装です。
+**Phase 2 商品リサーチ・商品管理実装（2026-12-20）**。Phase 1を引継ぎ、ローカルの15計画ケース合格・回帰試験済み。Windows/Linux CIの再検証を行います。外部API・AI生成・SNS投稿・課金・公開は未実装。
 
 ## ドキュメント
 
@@ -15,6 +15,7 @@
 - [テスト計画書 v1.0](docs/TEST_PLAN.md)：MVP必須79件・後続6件、要件対応表、合格基準
 
 - [ローカル運用手順](docs/OPERATIONS.md)
+- [Phase 2 テスト結果](docs/PHASE_02_TEST_RESULTS.md)
 - [Phase 1 テスト結果](docs/PHASE_01_TEST_RESULTS.md)
 - [変更履歴](docs/CHANGELOG.md)
 
@@ -31,6 +32,7 @@
 1. ✅ 要件定義・開発指示書の初版承認
 2. ✅ Phase 0：技術構成・詳細設計・テスト計画を文書化
 3. ✅ Phase 1：基盤構築、Windows CI 14/14合格、Linux CI 13/13適用ケース合格
-4. オーナーのPCでの動作確認・レビュー後、Phase 2へ
+4. Phase 2：商品管理・CSV・根拠・評価、ローカル15/15合格、CI再確認
+5. オーナーのPCでの確認・レビュー後、Phase 3へ
 
 Windowsの起動手順は [OPERATIONS.md](docs/OPERATIONS.md) を参照。外部サービスの実接続を行わないでください。

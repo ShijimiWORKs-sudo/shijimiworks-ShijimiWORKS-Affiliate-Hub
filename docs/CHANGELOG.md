@@ -8,3 +8,9 @@
 - Phase 2の業務データ（商品・根拠・CSV等）は未実装。
 
 - Windows初回CIの起動・停止再起動失敗を修正し、Windows CI全14ケース合格、Linux CI適用13ケース合格。両OSのフロント3テスト・型検査・ビルド合格。run 50534305510。
+
+## 0.2.0 — Phase 2 product research (work branch)
+- 商品管理・検索・カテゴリ・版競合・論理無効化、手動候補評価、根拠/使用記録とリンク台帳。
+- CSVのUTF-8/BOM/CP932、プレビュー、24h期限、5MiB/5000行、全件確定/rollback、重複排除。
+- 0002_products migration、0001バックアップ互換、Phase 2管理UI、15ケース・回帰・追加旧DB復元テスト。
+- 外部API/生成/課金/公開なし。生成・承認本体はPhase 3。

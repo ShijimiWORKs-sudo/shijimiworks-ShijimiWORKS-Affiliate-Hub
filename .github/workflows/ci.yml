@@ -1,4 +1,4 @@
-name: Phase 1 foundation
+name: Phase 2 products and foundation
 on:
   push:
     branches: ['work/**']

@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from .backup import backup
 from .config import Config
 from .db import engine_for, migrate
+from .products import register as register_products
 from .security import Security
 
 P = "/api/v1"
@@ -145,6 +146,10 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
             if method not in {"GET", "HEAD", "OPTIONS"} and not sec.get(
                     token, request.headers.get("x-csrf-token"), True):
                 return fail(request, 403, "CSRF_DENIED", "操作が拒否されました。")
+        if path == P + "/imports/preview" and method == "POST":
+            length = request.headers.get("content-length", "")
+            if not length.isdecimal() or int(length) > 5 * 1024 * 1024 + 64 * 1024:
+                return fail(request, 413, "FILE_TOO_LARGE", "5MiB以内にしてください。")
         try:
             response = await call_next(request)
         except OperationalError:
@@ -384,6 +389,8 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
             rows = conn.execute(text("SELECT * FROM audit_events ORDER BY timestamp DESC,id LIMIT :n OFFSET :o"),
                                 {"n": page_size, "o": (page-1)*page_size}).mappings()
             return {"items": [dict(x) for x in rows], "total": total, "page": page, "page_size": page_size}
+
+    register_products(app, engine, audit)
 
     if (cfg.frontend / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=cfg.frontend / "assets"), name="assets")

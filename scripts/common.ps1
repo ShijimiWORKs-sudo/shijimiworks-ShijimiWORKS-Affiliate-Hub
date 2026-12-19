@@ -19,7 +19,7 @@ function Import-LocalConfig {
         foreach ($line in Get-Content -LiteralPath $config) {
             if ($line -match '^([A-Z_][A-Z_0-9]*)=(.*)$') {
                 $key = $Matches[1]; $value = $Matches[2]
-                if ($key -in @('APP_ENV','HOST','PORT','TIMEZONE','EXTERNAL_INTEGRATIONS_ENABLED','PAID_CALLS_ENABLED','PUBLISH_ENABLED','AI_PROVIDER','MONTHLY_BUDGET_JPY','DATA_DIR')) {
+                if ($key -in @('APP_ENV','HOST','PORT','TIMEZONE','EXTERNAL_INTEGRATIONS_ENABLED','PAID_CALLS_ENABLED','PUBLISH_ENABLED','AI_PROVIDER','MONTHLY_BUDGET_JPY','DATA_DIR','SOURCE_ALLOWED_HOSTS')) {
                     if (-not [Environment]::GetEnvironmentVariable($key,'Process')) {
                         [Environment]::SetEnvironmentVariable($key,$value,'Process')
                     }

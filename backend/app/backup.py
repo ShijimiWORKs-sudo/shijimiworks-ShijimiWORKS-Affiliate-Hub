@@ -9,7 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-SCHEMA = "0001_foundation"
+SCHEMA = "0002_products"
+SUPPORTED_SCHEMAS = {"0001_foundation", SCHEMA}
 
 
 def checksum(path: Path) -> str:
@@ -23,8 +24,10 @@ def inspect_db(path: Path):
             raise ValueError("Database integrity check failed")
         if conn.execute("PRAGMA foreign_key_check").fetchall():
             raise ValueError("Foreign key check failed")
-        if conn.execute("SELECT version_num FROM alembic_version").fetchone() != (SCHEMA,):
+        row = conn.execute("SELECT version_num FROM alembic_version").fetchone()
+        if not row or row[0] not in SUPPORTED_SCHEMAS:
             raise ValueError("Schema version mismatch")
+        return row[0]
 
 
 def backup(db: Path, root: Path) -> Path:
@@ -38,8 +41,8 @@ def backup(db: Path, root: Path) -> Path:
         with closing(sqlite3.connect(db)) as source, closing(sqlite3.connect(copy)) as target:
             source.backup(target)
             target.commit()
-        inspect_db(copy)
-        manifest = {"schema": SCHEMA, "utc": datetime.now(UTC).isoformat(),
+        schema = inspect_db(copy)
+        manifest = {"schema": schema, "utc": datetime.now(UTC).isoformat(),
                     "file": "app.db", "size": copy.stat().st_size, "sha256": checksum(copy)}
         (stage / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
         os.replace(stage, dest)
@@ -55,14 +58,15 @@ def restore(source: Path, dest: Path):
         raise ValueError("Restore destination must not exist")
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
     old = source / "app.db"
-    if (manifest.get("schema") != SCHEMA or manifest.get("file") != "app.db" or
+    if (manifest.get("schema") not in SUPPORTED_SCHEMAS or manifest.get("file") != "app.db" or
             old.is_symlink() or old.stat().st_size != manifest.get("size") or checksum(old) != manifest.get("sha256")):
         raise ValueError("Backup manifest mismatch")
     dest.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix=".restore-", dir=dest.parent))
     try:
         shutil.copyfile(old, stage / "app.db")
-        inspect_db(stage / "app.db")
+        if inspect_db(stage / "app.db") != manifest["schema"]:
+            raise ValueError("Schema manifest mismatch")
         # Reserve the target exclusively instead of replacing an existing directory.
         dest.mkdir()
         try:
