@@ -22,3 +22,4 @@
 - 10項目人間レビュー、差戻し、承認・取消、依存更新の原子的失効、最新policy/hash検査、非公開出力適格性。
 - 0003_content migration、旧DBのバックアップ互換、編集・差分・レビューUI、030〜044と026追加テスト。
 - 実AI/API、配布用renderer、SNSコピー、実掲載、課金は後続承認。
+- CI run 50539770595: Windows 47 passed、Ubuntu 46 passed / Windows専用1 skipped、Vitest両OS6 passed、lint・型検査・build合格。042配布renderer・044実ブラウザ操作は後続検証。
