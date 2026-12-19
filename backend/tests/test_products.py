@@ -217,6 +217,6 @@ def test_upgrade_phase1_archive(tmp_path):
     engine=engine_for(tmp_path/"restored/app.db")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT name FROM categories WHERE id='old'")).scalar_one()=="fixture"
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()=="0003_content"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()=="0004_publications"
         assert conn.execute(text("SELECT count(*) FROM products")).scalar_one()==0
     engine.dispose()

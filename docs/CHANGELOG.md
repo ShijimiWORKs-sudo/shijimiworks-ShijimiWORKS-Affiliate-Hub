@@ -23,3 +23,10 @@
 - 0003_content migration、旧DBのバックアップ互換、編集・差分・レビューUI、030〜044と026追加テスト。
 - 実AI/API、配布用renderer、SNSコピー、実掲載、課金は後続承認。
 - CI run 50539770595: Windows 47 passed、Ubuntu 46 passed / Windows専用1 skipped、Vitest両OS6 passed、lint・型検査・build合格。042配布renderer・044実ブラウザ操作は後続検証。
+
+## 0.4.0 — Phase 4 publications (work branch)
+- 静的HTML/CSS、カテゴリ/記事/案内ページ、非公開プレビュー、manifestとSHA-256、世代別staging/出力台帳。
+- 依存条件の最新再検査、失効/回収通知、排他・冪等性・失敗保持、安全パス・エスケープ。
+- SNSコピーの保守的な長さ/重複/広告/承認検査、掲載確認・訂正・撤回の台帳と監査。通常HTTPはG2/G3まで配布・コピー・掲載登録を閉じる。
+- 0004_publications migration、Phase 1〜3旧DBバックアップ互換、公開支援画面。
+- 045〜058、042 renderer、044実ブラウザ用CIを追加。物理iPhone Safariは別途実機確認。

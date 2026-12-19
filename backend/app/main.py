@@ -21,6 +21,7 @@ from .config import Config
 from .content import register as register_content
 from .db import engine_for, migrate
 from .products import register as register_products
+from .publications import register as register_publications
 from .security import Security
 
 P = "/api/v1"
@@ -121,6 +122,8 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
         with engine.begin() as conn:
             conn.execute(text("UPDATE jobs SET state='interrupted', finished_at=:t, error_code='INTERRUPTED' "
                               "WHERE state IN ('queued','running')"), {"t": now()})
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE exports SET status='failed',error_code='INTERRUPTED' WHERE status='running'"))
         sec = Security(code, clock)
         if login_code is None:
             # Interactive terminal only; startup script does not redirect stdout to files.
@@ -128,7 +131,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
         yield
         engine.dispose()
 
-    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.3.0", lifespan=lifespan,
+    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.4.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -393,6 +396,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
 
     register_products(app, engine, audit)
     register_content(app, engine, audit)
+    register_publications(app, engine, audit, cfg.data_dir)
 
     if (cfg.frontend / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=cfg.frontend / "assets"), name="assets")

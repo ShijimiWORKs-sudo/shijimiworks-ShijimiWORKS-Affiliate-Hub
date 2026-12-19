@@ -348,6 +348,7 @@ def register(app: FastAPI,engine,audit):
             for r in all_rows(conn,"SELECT * FROM revisions WHERE draft_id=:d ORDER BY revision_no DESC",{"d":did}):
                 valid,issues=approval(conn,r,d,p)
                 versions.append(decoded(r)|{"approval_valid":valid,"issues":issues,
+                    "delivery_state":conn.execute(text("SELECT state FROM revision_delivery WHERE revision_id=:r"),{"r":r["id"]}).scalar(),
                     "link_ids":[x["link_id"] for x in all_rows(conn,"SELECT link_id FROM revision_links WHERE revision_id=:r",{"r":r["id"]})],
                     "reviews":all_rows(conn,"SELECT rv.*, ai.reason AS invalidation_reason, ai.note AS invalidation_note FROM reviews rv LEFT JOIN approval_invalidations ai ON ai.review_id=rv.id WHERE rv.revision_id=:r ORDER BY rv.decided_at",{"r":r["id"]})})
             return d|{"versions":versions,"revision":versions[0]}

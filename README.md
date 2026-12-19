@@ -4,7 +4,7 @@
 
 ## 開発状況
 
-**Phase 3 コンテンツ生成・版管理・人間レビュー（2026-12-20）**。ローカルのmock/templateによる下書き、プロンプト版管理、承認・失効、非公開出力適格性検査を実装。030〜044と026残項目の自動テスト合格、Windows/Linux CI成功。外部AI・課金・SNS投稿・公開配布は無効。
+**Phase 4 公開支援・掲載管理（2026-12-20）**。非公開プレビュー、静的サイトrenderer、出力・掲載台帳、訂正・取り下げ、SNSコピー検査を実装。配布・実掲載・SNSコピーの通常HTTP操作はG2/G3承認まで無効。
 
 ## ドキュメント
 
@@ -15,6 +15,7 @@
 - [テスト計画書 v1.0](docs/TEST_PLAN.md)：MVP必須79件・後続6件、要件対応表、合格基準
 
 - [ローカル運用手順](docs/OPERATIONS.md)
+- [Phase 4 テスト結果](docs/PHASE_04_TEST_RESULTS.md)
 - [Phase 3 テスト結果](docs/PHASE_03_TEST_RESULTS.md)
 - [Phase 2 テスト結果](docs/PHASE_02_TEST_RESULTS.md)
 - [Phase 1 テスト結果](docs/PHASE_01_TEST_RESULTS.md)
@@ -35,6 +36,7 @@
 3. ✅ Phase 1：基盤構築、Windows CI 14/14合格、Linux CI 13/13適用ケース合格
 4. Phase 2：商品管理・CSV・根拠・評価実装、Phase 2範囲15ケース合格、Windows/Linux CI成功（026の残項目はPhase 3で検証）
 5. Phase 3：コンテンツ生成・版管理・人間レビュー・承認失効、030〜044と026残項目の検証
-6. オーナーのPCでの確認・レビュー後、Phase 4へ
+6. Phase 4：公開支援・掲載管理、045〜058・042/044追加検証
+7. オーナーのPCでの確認・レビュー後、Phase 5へ
 
 Windowsの起動手順は [OPERATIONS.md](docs/OPERATIONS.md) を参照。外部サービスの実接続を行わないでください。

@@ -8,14 +8,14 @@ type Idea={id:string;angle:string;audience:string;evidence_ids:string[]};
 type Evidence={id:string;fact:string;kind:string;permission:string;valid_until:string|null;revoked:boolean|number};
 type Link={id:string;url:string;status:string};
 type Claim={text:string;evidence_ids:string[]};
-type Revision={id:string;revision_no:number;title:string;body:string;claims:Claim[];disclosure:string;unknowns:string[];risk_flags:string[];link_ids:string[];state:string;content_hash:string;issues:string[];approval_valid:boolean;reviews:{id:string;decision:string;reason:string;decided_at:string;invalidation_reason?:string;invalidation_note?:string}[]};
+type Revision={id:string;revision_no:number;title:string;body:string;claims:Claim[];disclosure:string;unknowns:string[];risk_flags:string[];link_ids:string[];state:string;delivery_state?:string|null;content_hash:string;issues:string[];approval_valid:boolean;reviews:{id:string;decision:string;reason:string;decided_at:string;invalidation_reason?:string;invalidation_note?:string}[]};
 type Draft={id:string;current_revision_id:string;article_type:string;channel_id:string;revision:Revision;versions:Revision[]};
 type Validation={id:string;result:string;issues:string[]};
 type List<T>={items:T[]};
 export const checks={facts:'事実と主張が一致',sources:'根拠を確認',usage:'使用体験を誇張していない',rights:'利用権限・期限を確認',disclosure:'広告関係・PR表記を確認',links:'リンクを確認',media:'掲載媒体の条件を確認',language:'誇大・不適切表現なし',duplicate:'重複・独自性を確認',final_review:'人間による最終確認'};
 export function ReviewPanel({revision,validation,checked,reason,busy,onCheck,onReason,onReview,onWithdraw}:{revision:Revision;validation:Validation|null;checked:Record<string,boolean>;reason:string;busy:boolean;onCheck:(k:string,b:boolean)=>void;onReason:(v:string)=>void;onReview:(decision:'approved'|'returned')=>void;onWithdraw:()=>void}){
  const all=Object.keys(checks).every(k=>checked[k]);
- return <section><h2>人間レビュー・承認</h2><p>第{revision.revision_no}版 / {revision.state} / {revision.approval_valid?'承認有効':'承認未取得・失効'}</p>
+ return <section><h2>人間レビュー・承認</h2><p>第{revision.revision_no}版 / {revision.state}{revision.delivery_state?' / '+revision.delivery_state:''} / {revision.approval_valid?'承認有効':'承認未取得・失効'}</p>
  {revision.issues?.length>0&&<ul className="error">{revision.issues.map(i=><li key={i}>{i}</li>)}</ul>}
  {validation&&<p role="status">機械検査：{validation.result} {validation.issues.join(' / ')}</p>}
  {revision.state==='review'&&<><fieldset><legend>10項目の目視確認</legend>{Object.entries(checks).map(([k,label])=><label key={k}><input type="checkbox" checked={!!checked[k]} onChange={e=>onCheck(k,e.target.checked)}/> {label}</label>)}</fieldset></>}
