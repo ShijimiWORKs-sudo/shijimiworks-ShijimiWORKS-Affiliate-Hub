@@ -251,7 +251,7 @@ def test_phase3_backup_upgrade(tmp_path):
     restore(archive,tmp_path/"restored");migrate(tmp_path/"restored/app.db")
     engine=engine_for(tmp_path/"restored/app.db")
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()=="0004_publications"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()=="0005_analytics"
         assert conn.execute(text("SELECT count(*) FROM prompt_templates")).scalar_one()==1
         assert conn.execute(text("SELECT count(*) FROM exports")).scalar_one()==0
     engine.dispose()

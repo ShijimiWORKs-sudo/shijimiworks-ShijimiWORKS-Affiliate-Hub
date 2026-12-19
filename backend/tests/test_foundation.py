@@ -72,7 +72,7 @@ def test_001_windows_setup(tmp_path):
 def test_002_migrate_repeat(cfg):
     migrate(cfg.db)
     migrate(cfg.db)
-    assert query(cfg, "SELECT version_num FROM alembic_version") == [("0004_publications",)]
+    assert query(cfg, "SELECT version_num FROM alembic_version") == [("0005_analytics",)]
     assert query(cfg, "SELECT COUNT(*) FROM settings") == [(1,)]
     assert query(cfg, "PRAGMA foreign_keys") == [(1,)]
     assert query(cfg, "PRAGMA journal_mode")[0][0] == "wal"

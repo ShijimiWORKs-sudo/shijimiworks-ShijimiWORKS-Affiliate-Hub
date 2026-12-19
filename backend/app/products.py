@@ -360,14 +360,17 @@ def register(app: FastAPI,engine,audit):
 
     @app.post(P+"/imports/preview",status_code=201)
     def preview(request: Request,file: Annotated[UploadFile, File()],kind: Annotated[str, Form()],encoding: Annotated[str, Form()]="utf-8"):
-        if kind!="products" or encoding not in ("utf-8","utf-8-sig","cp932"):
+        if kind not in ("products","metrics") or encoding not in ("utf-8","utf-8-sig","cp932"):
             error(422,"UNSUPPORTED_IMPORT","取込形式を確認してください。")
         raw=file.file.read(MAX_BYTES+1);file.file.close()
         if len(raw)>MAX_BYTES: error(413,"FILE_TOO_LARGE","5MiB以内にしてください。")
+        if kind=="metrics":
+            from .analytics import metric_preview
+            return metric_preview(engine,raw,encoding,audit,request)
         with engine.begin() as conn:
             rows,positions,errors=csv_rows(conn,raw,encoding)
             normalized=digest(sorted(digest(r) for r in rows))
-            prev=conn.execute(text("SELECT * FROM import_batches WHERE normalized_digest=:d AND status='committed'"),{"d":normalized}).mappings().first()
+            prev=conn.execute(text("SELECT * FROM import_batches WHERE kind='products' AND normalized_digest=:d AND status='committed'"),{"d":normalized}).mappings().first()
             if prev and not errors:
                 return {"id":prev["id"],"digest":prev["digest"],"status":"committed","rows":[],"errors":[],"total":prev["imported_count"]}
             for index,data in zip(positions,rows,strict=True):
@@ -399,7 +402,14 @@ def register(app: FastAPI,engine,audit):
                 if b["status"]=="committed": return {"id":bid,"imported_count":b["imported_count"],"status":"committed"}
                 if b["status"]=="expired" or b["expires_at"]<=stamp(): error(409,"EXPIRED","プレビュー期限切れです。")
                 if json.loads(b["errors"]): error(422,"INVALID_ROWS","エラーを修正してください。")
-                old=conn.execute(text("SELECT imported_count FROM import_batches WHERE normalized_digest=:d AND status='committed'"),{"d":b["normalized_digest"]}).scalar()
+                if b["kind"]=="metrics":
+                    from .analytics import metric_commit
+                    count=metric_commit(conn,b,body.accept_corrections)
+                    conn.execute(text("UPDATE import_batches SET status='committed',imported_count=:n WHERE id=:id"),{"n":count,"id":bid})
+                    audit(conn,request,"commit","import_batches",bid)
+                    return {"id":bid,"imported_count":count,"status":"committed"}
+
+                old=conn.execute(text("SELECT imported_count FROM import_batches WHERE kind='products' AND normalized_digest=:d AND status='committed'"),{"d":b["normalized_digest"]}).scalar()
                 if old is None:
                     rows=json.loads(b["valid_rows"])
                     for data in rows: insert_product(conn,Product.model_validate(data))

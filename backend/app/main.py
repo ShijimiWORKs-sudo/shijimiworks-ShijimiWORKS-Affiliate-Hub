@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, OperationalError
 
+from .analytics import register as register_analytics
 from .backup import backup
 from .config import Config
 from .content import register as register_content
@@ -131,7 +132,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
         yield
         engine.dispose()
 
-    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.4.0", lifespan=lifespan,
+    app = FastAPI(title="ShijimiWORKS Affiliate Hub", version="0.5.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
@@ -150,7 +151,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
             if method not in {"GET", "HEAD", "OPTIONS"} and not sec.get(
                     token, request.headers.get("x-csrf-token"), True):
                 return fail(request, 403, "CSRF_DENIED", "操作が拒否されました。")
-        if path == P + "/imports/preview" and method == "POST":
+        if path in {P + "/imports/preview", P + "/metrics/import"} and method == "POST":
             length = request.headers.get("content-length", "")
             if not length.isdecimal() or int(length) > 5 * 1024 * 1024 + 64 * 1024:
                 return fail(request, 413, "FILE_TOO_LARGE", "5MiB以内にしてください。")
@@ -397,6 +398,7 @@ def create_app(config: Config | None = None, *, login_code: str | None = None, c
     register_products(app, engine, audit)
     register_content(app, engine, audit)
     register_publications(app, engine, audit, cfg.data_dir)
+    register_analytics(app, engine, audit)
 
     if (cfg.frontend / "assets").is_dir():
         app.mount("/assets", StaticFiles(directory=cfg.frontend / "assets"), name="assets")

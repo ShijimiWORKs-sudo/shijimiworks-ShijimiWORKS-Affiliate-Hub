@@ -31,3 +31,11 @@
 - 0004_publications migration、Phase 1〜3旧DBバックアップ互換、公開支援画面。
 - 045〜058、042 renderer、044実ブラウザ用CIを追加。物理iPhone Safariは別途実機確認。
 - 初回ブラウザCIの商品selectラベル問題を修正。CI run 50541163805: Windows 61 passed、Ubuntu 60 passed / Windows専用1 skipped、Vitest両OS6 passed、Chromium 044/052/054合格・WebKit iPhone 13 emulation合格、053実機保留。
+
+## 0.5.0 — Phase 5 analytics (work branch)
+- 成果手動入力とCSVプレビュー・確定、同値no-op、明示訂正・旧値保持、重複期間拒否。
+- JST非重複期間集計、合計優先、通貨別、NULL/ゼロ・coverage・出典、CTR/成約率/参考差引。
+- 実費/見積/予約/取消、作業時間、週次スナップショット・再計算新版・改善判断の記録。
+- 隔離mock予約・予算境界、モック生成の有限retry・曖昧結果拒否・冪等性・失敗台帳。
+- 0005_analytics migration、旧DB復元、成果/改善画面・ダッシュボード、059〜070、065実ブラウザ試験追加。
+- 外部API・実課金・実公開・実投稿なし、設定自動変更なし。

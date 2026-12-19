@@ -99,6 +99,40 @@ def ui_044(browser,client,d,p):
     print("044 PASS: Chromium actual edit/diff/submit/return/approval/withdraw + preview",flush=True)
 
 
+
+def ui_065(browser,client):
+    context=browser.new_context(viewport={"width":1280,"height":900})
+    context.add_cookies([{"name":"sah_session","value":client.cookies.get("sah_session"),"url":BASE,
+                         "httpOnly":True,"sameSite":"Strict"}])
+    page=context.new_page();page.set_default_timeout(10000)
+    page.goto(BASE)
+    expect(page.get_by_text("成果データがありません（未入力）")).to_be_visible()
+    start="2026-12-14";end="2026-12-21"
+    page.get_by_label("集計開始日").fill(start)
+    page.get_by_label("集計終了日（除外）").fill(end)
+    page.get_by_role("button",name="集計する").click()
+    expect(page.get_by_text("成果データがありません（未入力）")).to_be_visible()
+    provider=client.post("/providers",json={"code":"fixture-metrics","name":"架空ASP"})
+    provider.raise_for_status()
+    value={"provider_id":provider.json()["id"],"period_start":start,"period_end":end,"currency":"JPY",
+           "impressions":1000,"clicks":50,"orders":5,"approved_orders":4,"commission_minor":600,"source_ref":"架空出典"}
+    client.post("/metrics",json=value).raise_for_status()
+    client.post("/costs",json={"service":"架空費用","amount_jpy":100,"incurred_on":start,"status":"actual","reference":"架空記録"}).raise_for_status()
+    page.get_by_role("button",name="集計する").click()
+    expect(page.get_by_text("500 円",exact=True)).to_be_visible()
+    expect(page.get_by_role("cell",name="5%",exact=True)).to_be_visible()
+    expect(page.get_by_role("cell",name="10%",exact=True)).to_be_visible()
+    expect(page.get_by_text("出典：架空出典",exact=False)).to_be_visible()
+    page.get_by_label("集計終了日（除外）").fill(start)
+    page.get_by_role("button",name="集計する").click()
+    expect(page.get_by_role("alert")).to_contain_text("期間")
+    page.get_by_role("button",name="成果・改善").click()
+    expect(page.get_by_role("heading",name="成果データ手動入力")).to_be_visible()
+    expect(page.get_by_role("heading",name="週次レポート・改善案")).to_be_visible()
+    context.close()
+    print("065 PASS: Chromium empty, period, metrics/CTR/conversion/net, source, error and analytics workspace",flush=True)
+
+
 def static_browser(browser,base,webkit=False,device=None):
     for width in ([390] if webkit else [320,390,430,1280]):
         context=browser.new_context(**(device if webkit else {"viewport":{"width":width,"height":844}}))
@@ -153,7 +187,7 @@ def main():
                     address=f"http://127.0.0.1:{web.server_port}"
                     with sync_playwright() as pw:
                         browser=pw.chromium.launch()
-                        ui_044(browser,client,d,p);static_browser(browser,address);browser.close()
+                        ui_044(browser,client,d,p);ui_065(browser,client);static_browser(browser,address);browser.close()
                         browser=pw.webkit.launch()
                         static_browser(browser,address,True,pw.devices["iPhone 13"]);browser.close()
                 finally:

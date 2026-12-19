@@ -1,4 +1,4 @@
-name: Phase 4 publications, content and foundation
+name: Phase 5 analytics, publications and foundation
 on:
   push:
     branches: ['work/**']

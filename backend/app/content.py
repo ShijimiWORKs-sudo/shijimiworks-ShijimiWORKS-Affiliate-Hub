@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from pydantic import Field, ValidationError
 from sqlalchemy import text
 
+from .offline_jobs import OfflineFailure, retry_offline
 from .products import Input, blocks, digest, error, list_records, norm, row, stamp
 
 P = "/api/v1"
@@ -36,6 +37,7 @@ class Template(Input):
 
 
 class Generate(Input):
+    idempotency_key: str | None=Field(default=None,pattern=r"^[a-zA-Z0-9_-]{1,80}$")
     template_id: str = "default-v1"
     intent: str = Field(default="商品情報を整理",max_length=200)
     audience: str = Field(default="購入を検討する読者",max_length=200)
@@ -285,6 +287,7 @@ def register(app: FastAPI,engine,audit):
     @app.post(P+"/products/{pid}/ideas",status_code=201)
     def generate(pid: str,request: Request,body: Generate | None=None):
         body=body or Generate()
+        failure=None
         with engine.begin() as conn:
             conn.exec_driver_sql("BEGIN IMMEDIATE")
             reasons=blocks(conn,pid)
@@ -294,17 +297,35 @@ def register(app: FastAPI,engine,audit):
                 p=row(conn,"products",pid);template=row(conn,"prompt_templates",body.template_id)
                 mode=row(conn,"settings",1)["provider"]
                 ev=[e for e in list_records(conn,"evidence",pid) if eligible_evidence(e) and not INJECTION.search(e["fact"])]
-                result=parse_ideas(adapter(mode,p,ev,template,body.intent,body.audience),{e["id"] for e in ev})
+                key=digest({"product":pid,"request":body.model_dump()}) if body.idempotency_key else str(uuid4())
+                existing=conn.execute(text("SELECT * FROM jobs WHERE type='generate' AND idempotency_key=:k"),{"k":key}).mappings().first()
+                if existing:
+                    if existing["state"]!="succeeded":
+                        error(503,"MOCK_FAILED","前回の生成に失敗しました。新しい操作で再実行してください。")
+                    return {"items":[i|{"evidence_ids":json.loads(i["evidence_ids"]),"generation_json":json.loads(i["generation_json"])}
+                                     for i in all_rows(conn,"SELECT * FROM ideas WHERE generation_id=:g ORDER BY ordinal",{"g":existing["id"]})]}
                 gid=str(uuid4())
-                meta={"mode":mode,"template_id":template["id"],"template_version":template["version"],"intent":body.intent}
-                items=[]
-                for n,idea in enumerate(result.ideas,1):
-                    i=idea.model_dump()|{"id":str(uuid4()),"product_id":pid,"generation_id":gid,"ordinal":n,
-                                        "template_id":template["id"],"generation_json":meta}
-                    insert(conn,"ideas",i|{"evidence_ids":dump(i["evidence_ids"]),"generation_json":dump(meta)})
-                    items.append(i)
-                audit(conn,request,"generate","products",pid)
-                return {"items":items}
+                try:
+                    raw,attempts=retry_offline(lambda:adapter(mode,p,ev,template,body.intent,body.audience))
+                except OfflineFailure as exc:
+                    failure=exc.code
+                    insert(conn,"jobs",{"id":gid,"type":"generate","idempotency_key":key,"state":"failed",
+                        "attempts":exc.attempts,"created_at":stamp(),"finished_at":stamp(),"error_code":failure})
+                    audit(conn,request,"generate","products",pid,result="failed")
+                else:
+                    result=parse_ideas(raw,{e["id"] for e in ev})
+                    meta={"mode":mode,"template_id":template["id"],"template_version":template["version"],"intent":body.intent}
+                    items=[]
+                    for n,idea in enumerate(result.ideas,1):
+                        i=idea.model_dump()|{"id":str(uuid4()),"product_id":pid,"generation_id":gid,"ordinal":n,
+                                            "template_id":template["id"],"generation_json":meta}
+                        insert(conn,"ideas",i|{"evidence_ids":dump(i["evidence_ids"]),"generation_json":dump(meta)})
+                        items.append(i)
+                    insert(conn,"jobs",{"id":gid,"type":"generate","idempotency_key":key,"state":"succeeded","attempts":attempts,
+                                        "created_at":stamp(),"finished_at":stamp()})
+                    audit(conn,request,"generate","products",pid)
+                    return {"items":items}
+        if failure: error(503,failure,"ローカルモック生成に失敗しました。")
         error(422,"GENERATION_BLOCKED","根拠または商品状態の確認が必要です。")
 
     @app.get(P+"/products/{pid}/drafts")
