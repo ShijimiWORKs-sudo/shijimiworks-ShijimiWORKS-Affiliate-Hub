@@ -30,3 +30,4 @@
 - SNSコピーの保守的な長さ/重複/広告/承認検査、掲載確認・訂正・撤回の台帳と監査。通常HTTPはG2/G3まで配布・コピー・掲載登録を閉じる。
 - 0004_publications migration、Phase 1〜3旧DBバックアップ互換、公開支援画面。
 - 045〜058、042 renderer、044実ブラウザ用CIを追加。物理iPhone Safariは別途実機確認。
+- 初回ブラウザCIの商品selectラベル問題を修正。CI run 50541163805: Windows 61 passed、Ubuntu 60 passed / Windows専用1 skipped、Vitest両OS6 passed、Chromium 044/052/054合格・WebKit iPhone 13 emulation合格、053実機保留。
