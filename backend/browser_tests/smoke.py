@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -54,6 +55,11 @@ def ui_044(browser,client,d,p):
     errors=[]
     page.on("pageerror",lambda error: errors.append(str(error)))
     page.goto(BASE)
+    page.get_by_role("button",name="商品リサーチ").click()
+    row=page.get_by_role("row").filter(has_text="架空商品")
+    row.get_by_role("button",name="詳細").click()
+    expect(page.get_by_text("本体の幅は約20センチです。",exact=False)).to_be_visible()
+    evidence(page,"071-product-evidence")
     page.get_by_role("button",name="コンテンツ・承認").click()
     page.get_by_label("商品",exact=True).select_option(p["id"])
     page.get_by_label("保存済み下書き").select_option(d["id"])
@@ -82,6 +88,8 @@ def ui_044(browser,client,d,p):
     page.get_by_role("button",name="機械検査").click()
     for checkbox in page.get_by_role("group",name="10項目の目視確認").get_by_role("checkbox").all():
         checkbox.check()
+    page.get_by_role("group",name="10項目の目視確認").scroll_into_view_if_needed()
+    evidence(page,"078-checklist")
     page.get_by_role("button",name="承認する").click()
     expect(page.get_by_text("第3版 / approved / 承認有効")).to_be_visible()
     page.get_by_label("差戻し・取消理由").fill("誤承認の取消")
@@ -98,9 +106,9 @@ def ui_044(browser,client,d,p):
     preview=popup.value
     expect(preview.get_by_text("プレビュー・非公開・配布禁止")).to_be_visible()
     assert not errors,errors
-    evidence(page,"044-review")
+    evidence(page,"044-preview")
     context.close()
-    print("044 PASS: Chromium actual edit/diff/submit/return/approval/withdraw + preview",flush=True)
+    print("044 PASS: actual browser edit/diff/submit/return/approval/withdraw + preview",flush=True)
 
 
 
@@ -133,9 +141,14 @@ def ui_065(browser,client):
     page.get_by_role("button",name="成果・改善").click()
     expect(page.get_by_role("heading",name="成果データ手動入力")).to_be_visible()
     expect(page.get_by_role("heading",name="週次レポート・改善案")).to_be_visible()
+    page.get_by_label("対象週（月曜日）").fill(start)
+    page.get_by_role("button",name="週次レポートを生成・再計算").click()
+    expect(page.get_by_role("heading",name="改善候補（承認後も自動設定変更なし）")).to_be_visible()
+    expect(page.get_by_text("500 円",exact=True)).to_be_visible()
+    evidence(page,"071-weekly")
     evidence(page,"065-analytics")
     context.close()
-    print("065 PASS: Chromium empty, period, metrics/CTR/conversion/net, source, error and analytics workspace",flush=True)
+    print("065/071 PASS: browser empty, period, metrics/CTR/conversion/net, source, error and analytics workspace",flush=True)
 
 
 def evidence(page,name):
@@ -151,7 +164,7 @@ def ui_073_075(browser,client,db):
         r=client.post("/categories",json={"slug":slug,"name":slug})
         r.raise_for_status();categories.append(r.json()["id"])
     stamp=datetime.now(UTC).isoformat()
-    with sqlite3.connect(db) as conn:
+    with closing(sqlite3.connect(db)) as conn:
         conn.executemany(
             "INSERT INTO products(id,title,normalized_title,category_id,description,status,created_at,updated_at) "
             "VALUES (?,?,?,?,?,'active',?,?)",
